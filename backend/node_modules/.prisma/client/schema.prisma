@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  documents     Document[]
+  compliance    Compliance[] // ✅ user has many compliance records
+  notifications Notification[]
+}
+
+model Compliance {
+  id         String           @id @default(uuid())
+  documentId String
+  userId     String // ✅ add this
+  status     ComplianceStatus @default(PENDING)
+  deadline   DateTime
+  updatedAt  DateTime         @updatedAt
+
+  document Document @relation(fields: [documentId], references: [id])
+  user     User     @relation(fields: [userId], references: [id]) // ✅ opposite relation
+}
+
+model Document {
+  id         String   @id @default(uuid())
+  title      String
+  fileUrl    String
+  department String
+  language   String
+  tags       String[]
+  uploadedBy String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  summary    String?
+
+  user       User         @relation(fields: [uploadedBy], references: [id])
+  compliance Compliance[]
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ComplianceStatus {
+  PENDING
+  COMPLETED
+}
